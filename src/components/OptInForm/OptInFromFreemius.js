@@ -25,10 +25,13 @@ const OptInFromFreemius = ({ nonce, pluginId }) => {
         <b className="fs-site-icon">
           <i className="dashicons dashicons-wordpress-alt"></i>
         </b>
+        {/* Only local images: nothing is loaded from other sites before the admin opts in. */}
         <div className="fs-plugin-icon">
-          <img src={`https://ps.w.org/${data?.slug}/assets/icon-128x128.png`} width="50" height="50" />
+          {data?.icon ? <img src={data.icon} width="50" height="50" alt="" /> : <i className="dashicons dashicons-admin-plugins"></i>}
         </div>
-        <img className="fs-connect-logo" src="//img.freemius.com/logo/connect.svg" />
+        <b className="fs-connect-logo">
+          <i className="dashicons dashicons-lock"></i>
+        </b>
       </div>
       <div className="fs-box-container">
         <div className="fs-content">

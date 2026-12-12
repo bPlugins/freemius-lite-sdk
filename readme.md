@@ -81,6 +81,7 @@ if ( ! function_exists( 'your_prefix_fs' ) ) {
 | `__FILE__`        | Yes      | The main plugin file path. Pass `__FILE__`.                                  |
 | `prefix`          | No       | Prefix for options and DOM elements. Defaults to `slug`.                     |
 | `menu.first-path` | No       | Admin page to redirect to after opt-in. Defaults to `plugins.php`.           |
+| `icon`            | No       | URL of a plugin icon bundled with your plugin, shown on the opt-in screen. Without it a generic icon is shown. Never use a remote image: the screen must load nothing from other sites before consent. |
 
 ### Step 3 — Premium Feature Gating
 
@@ -94,13 +95,16 @@ if ( $fs->can_use_premium_feature() ) {
 
 > **Note:** In Freemius Lite, `can_use_premium_feature()` always returns `false`. This is intentional — the Lite SDK provides API compatibility so your code works with both Freemius and Freemius Lite without changes. When the full Freemius SDK is active, it takes over and returns the real license status.
 
-### Step 4 — Free/Pro Plugin Switching
+### Step 4 — Free and Pro plugins
 
-To deactivate the free version when the pro version is activated (or vice versa):
+`set_basename()` exists for API compatibility with the full Freemius SDK but does nothing: the SDK never deactivates plugins (WordPress.org guideline 11). When the Pro version is active, let the free plugin stay idle instead, for example:
 
 ```php
-$fs = your_prefix_fs();
-$fs->set_basename( true, __FILE__ );
+if ( function_exists( 'your_prefix_fs' ) ) {
+    // The Pro version is active and provides everything; this copy stays idle.
+} else {
+    // Load the free plugin.
+}
 ```
 
 ---
@@ -124,11 +128,7 @@ This SDK communicates with the following external services **only after the user
 - **Privacy policy:** [https://freemius.com/privacy/](https://freemius.com/privacy/)
 - **Terms of service:** [https://freemius.com/terms/](https://freemius.com/terms/)
 
-### 3. WordPress.org Plugin Assets
-
-- **Endpoint:** `https://ps.w.org/`
-- **Used for:** Loading the plugin icon on the opt-in form.
-- **Sent data:** None (GET request for a public image).
+The opt-in screen uses only local images (dashicons and the optional `icon` from your plugin), so opening it contacts no other site.
 
 ---
 
@@ -156,7 +156,7 @@ Yes. The SDK works with any WordPress plugin. The React-based opt-in form and mo
 
 ### What is the `fs_lite_unique_id` option?
 
-An anonymous site identifier (MD5 hash) used to track activation/deactivation events. It contains no personally identifiable information. The SDK migrates from the legacy `unique_id` option name to the namespaced `fs_lite_unique_id` automatically.
+An anonymous site identifier (MD5 hash) used to track activation/deactivation events. It contains no personally identifiable information. Since 2.3.0 the SDK no longer reads or deletes the generic `unique_id` option, which may belong to another plugin.
 
 ---
 
@@ -164,7 +164,7 @@ An anonymous site identifier (MD5 hash) used to track activation/deactivation ev
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 20.19+
 - PHP 7.4+
 - WordPress 6.0+
 
@@ -196,6 +196,20 @@ The build output is placed in the `build/` directory and the distributable zip i
 ---
 
 ## Changelog
+
+### 2.3.0
+
+- **Security:** An opt-in return link without this site's nonce (made on the opt-in screen) is no longer completed automatically. The admin is asked to confirm, and nothing is stored until they do. The returned ids and keys are checked before they are stored.
+- **Fix:** `set_basename()` no longer deactivates plugins; it does nothing.
+- **Fix:** Deleting a plugin no longer ends in a fatal error when the full Freemius SDK registered its uninstall callback for it earlier (for example while its Pro version was active) and only Freemius Lite is loaded now.
+- **Fix:** The opt-in redirect happens once, right after the plugin is activated on its own. Never after a bulk or network activation, never on AJAX or cron requests.
+- **Fix:** The opt-in screen loads no images from other sites before consent: the WordPress.org icon and the Freemius logo are replaced by local icons. New optional `icon` setting.
+- **Fix:** The inline script is attached to the SDK script with `wp_add_inline_script()` and only printed where that script loads; the admin notice markup is printed only while a notice is pending.
+- **Fix:** The opt-in script loads on the Plugins screen only after an opt-in (for the permissions modal).
+- **Fix:** Asset versions are the SDK version, not `time()`; the plugin version sent after opt-in is the real one, also on localhost and during activation.
+- **Fix:** The generic `unique_id` option is no longer read or deleted.
+- **Fix:** CSS names prefixed (`fs-lite-simple-loader`, `fs-lite-spin`); the unused `.button-primary.warn` rules are removed.
+- **Compatibility:** Script handles carry the SDK version (`fs-lite-opt-in-2.3.0`) and the JS handlers are `fsLiteOptInHandler` / `fsLiteNoticeHandler`, so plugins bundling an older copy (which use `bsdk-opt-in` / `bsdkOptInFormHandler`) keep their own scripts.
 
 ### 2.2.0
 

@@ -5,7 +5,7 @@ import OptInModalFreemius from "../components/OptInModal/OptInModalFreemius";
 import OptInFromFreemius from "../components/OptInForm/OptInFromFreemius";
 import InitializeActivation from "../components/OptInModal/InitializeActivation";
 
-const bsdkOptInFormHandler = (prefix) => {
+const fsLiteOptInHandler = (prefix) => {
   const dom = document.getElementById(`${prefix}OptInForm`);
 
   if (dom) {
@@ -39,7 +39,8 @@ const bsdkOptInFormHandler = (prefix) => {
   }
 };
 
-window.bsdkOptInFormHandler = bsdkOptInFormHandler;
+// The PHP side calls this through an inline script attached to this script's own (versioned) handle.
+window.fsLiteOptInHandler = fsLiteOptInHandler;
 
 export function getQueryParams(url = window.location.href) {
   try {

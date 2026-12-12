@@ -4,7 +4,7 @@ Tags:              sdk, opt-in, freemius, gutenberg, block
 Requires at least: 6.0
 Tested up to:      6.9
 Requires PHP:      7.4
-Stable tag:        2.2.0
+Stable tag:        2.3.0
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,9 +39,7 @@ This SDK communicates with the following external services **only after the user
    Privacy policy: [https://freemius.com/privacy/](https://freemius.com/privacy/)
    Terms of service: [https://freemius.com/terms/](https://freemius.com/terms/)
 
-3. **WordPress.org Plugin Assets** (`https://ps.w.org/`)
-   Used for: Loading the plugin icon on the opt-in form.
-   Sent data: None (GET request for a public image).
+The opt-in screen uses only local images, so opening it contacts no other site.
 
 == Installation ==
 
@@ -109,14 +107,9 @@ if ( $fs->can_use_premium_feature() ) {
 
 Note: In Freemius Lite, `can_use_premium_feature()` always returns `false`. This is intentional — the Lite SDK provides API compatibility so your code works with both Freemius and Freemius Lite without changes. When the full Freemius SDK is active, it takes over and returns the real license status.
 
-= Step 4 — Free/Pro Plugin Switching =
+= Step 4 — Free and Pro plugins =
 
-To deactivate the free version when the pro version is activated (or vice versa):
-
-`
-$fs = your_prefix_fs();
-$fs->set_basename( true, __FILE__ );
-`
+`set_basename()` exists for API compatibility with the full Freemius SDK but does nothing: the SDK never deactivates plugins. When the Pro version is active, let the free plugin stay idle instead.
 
 == Frequently Asked Questions ==
 
@@ -140,11 +133,23 @@ WordPress 6.0 through 6.9.
 
 Yes. The SDK works with any WordPress plugin. The React-based opt-in form and modal are rendered via `wp-scripts` and only require `react`, `react-dom`, and `wp-util` as dependencies — all of which are available in the WordPress admin since WordPress 5.0+.
 
-= What is the `unique_id` / `fs_lite_unique_id` option? =
+= What is the `fs_lite_unique_id` option? =
 
-An anonymous site identifier (MD5 hash) used to track activation/deactivation events. It contains no personally identifiable information. The SDK migrates from the legacy `unique_id` option name to the namespaced `fs_lite_unique_id` automatically.
+An anonymous site identifier (MD5 hash) used to track activation/deactivation events. It contains no personally identifiable information. Since 2.3.0 the SDK no longer reads or deletes the generic `unique_id` option.
 
 == Changelog ==
+
+= 2.3.0 =
+* Security: An opt-in return link without this site's nonce is no longer completed automatically; the admin confirms first and nothing is stored until then. Returned ids and keys are checked before they are stored.
+* Fix: `set_basename()` no longer deactivates plugins.
+* Fix: No fatal error when deleting a plugin whose uninstall callback was registered by the full Freemius SDK while only Freemius Lite is loaded.
+* Fix: The opt-in redirect happens once after a single activation; never after bulk or network activation, AJAX or cron.
+* Fix: The opt-in screen loads no remote images. New optional `icon` setting.
+* Fix: Inline script added with `wp_add_inline_script()`; notice markup only while a notice is pending; opt-in script on the Plugins screen only after an opt-in.
+* Fix: Asset versions no longer use `time()`.
+* Fix: The generic `unique_id` option is no longer read or deleted.
+* Fix: Prefixed CSS names; unused `.button-primary.warn` rules removed.
+* Compatibility: Versioned script handles and new JS handler names, so older bundled copies keep their own scripts.
 
 = 2.2.0 =
 * Security: Secret keys are no longer exposed in AJAX responses.

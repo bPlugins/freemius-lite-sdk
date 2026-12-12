@@ -1,14 +1,14 @@
-.simple-loader {
+.fs-lite-simple-loader {
     border: 5px solid #f3f3f3;
     border-radius: 50%;
     border-top: 5px solid #3498db;
-    -webkit-animation: spin 2s linear infinite;
+    -webkit-animation: fs-lite-spin 2s linear infinite;
     /* Safari */
-    animation: spin 2s linear infinite;
+    animation: fs-lite-spin 2s linear infinite;
 }
 
 /* Safari */
-@-webkit-keyframes spin {
+@-webkit-keyframes fs-lite-spin {
     0% {
         -webkit-transform: rotate(0deg);
     }
@@ -18,7 +18,7 @@
     }
 }
 
-@keyframes spin {
+@keyframes fs-lite-spin {
     0% {
         transform: rotate(0deg);
     }

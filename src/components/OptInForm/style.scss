@@ -157,3 +157,25 @@
 #fs_connect .fs-permissions ul {
   height: auto;
 }
+// Header icons drawn with dashicons: the opt-in screen loads no remote images before consent.
+#fs_connect .fs-header .fs-connect-logo {
+  width: 50px;
+  height: 50px;
+  box-sizing: content-box;
+}
+#fs_connect .fs-header .dashicons-lock {
+  font-size: 40px;
+  background: #00a8e0;
+  color: #fff;
+  width: 40px;
+  height: 40px;
+  padding: 5px;
+  border-radius: 50%;
+}
+#fs_connect .fs-header .fs-plugin-icon .dashicons-admin-plugins {
+  font-size: 60px;
+  width: 80px;
+  height: 80px;
+  line-height: 80px;
+  color: #50575e;
+}
