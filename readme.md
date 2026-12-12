@@ -197,6 +197,11 @@ The build output is placed in the `build/` directory and the distributable zip i
 
 ## Changelog
 
+### 2.3.1
+
+- **Fix:** The opt-in page is registered without a parent menu. It was registered under a parent named `welcome`, so a plugin with a `welcome` menu showed it there and its scripts stopped loading.
+- **Fix:** The opt-in page has a browser title, so PHP 8.1+ no longer logs a `strip_tags()` deprecation on it.
+
 ### 2.3.0
 
 - **Security:** An opt-in return link without this site's nonce (made on the opt-in screen) is no longer completed automatically. The admin is asked to confirm, and nothing is stored until they do. The returned ids and keys are checked before they are stored.

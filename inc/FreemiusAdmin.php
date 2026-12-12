@@ -358,7 +358,16 @@ if (!class_exists('FreemiusLiteAdmin')) {
 
 		public function menu(): void
 		{
-			add_submenu_page('welcome', $this->plugin_name, $this->plugin_name, 'manage_options', dirname($this->base_name) . '-opt-in', [$this, 'form']);
+			// No parent: a hidden page (hook admin_page_{slug}-opt-in) that no other plugin's menu can take over
+			$hook = add_submenu_page('', $this->plugin_name, $this->plugin_name, 'manage_options', dirname($this->base_name) . '-opt-in', [$this, 'form']);
+
+			if ($hook) {
+				// A hidden page has no menu entry to take its title from: without one, admin-header.php passes null to strip_tags()
+				add_action('load-' . $hook, function (): void {
+					global $title;
+					$title = $this->plugin_name; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+				});
+			}
 		}
 
 		public function form(): void
