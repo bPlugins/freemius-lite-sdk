@@ -20,7 +20,7 @@ if (!class_exists('Freemius_Lite')) {
 	class Freemius_Lite
 	{
 
-		const SDK_VERSION = '2.2.0';
+		const SDK_VERSION = '2.3.2';
 		const API_ENDPOINT = 'https://api.bplugins.com/wp-json/freemius/v1/middleware/';
 
 		private string $endpoint;
@@ -151,7 +151,7 @@ if (!class_exists('FreemiusLiteAdmin')) {
 	class FreemiusLiteAdmin
 	{
 
-		const FS_VERSION = '2.2.0';
+		const FS_VERSION = '2.3.2';
 		const ACCOUNTS_KEY = 'fs_lite_accounts';
 		const NONCE = 'fs_lite_nonce';
 

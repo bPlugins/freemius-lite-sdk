@@ -197,6 +197,10 @@ The build output is placed in the `build/` directory and the distributable zip i
 
 ## Changelog
 
+### 2.3.2
+
+- **Fix:** The SDK version sent to the API (`sdk_version` / `sdk_ver`) is the real version. It still said 2.2.0.
+
 ### 2.3.1
 
 - **Fix:** The opt-in page is registered without a parent menu. It was registered under a parent named `welcome`, so a plugin with a `welcome` menu showed it there and its scripts stopped loading.

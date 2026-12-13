@@ -18,7 +18,7 @@ if ( ! class_exists( 'BPluginsFSLite' ) ) {
 	class BPluginsFSLite {
 
 		/** SDK release. Also names the script handles, so different copies never share one. */
-		const VERSION = '2.3.1';
+		const VERSION = '2.3.2';
 
 		protected object  $config;
 		public    string  $prefix = '';

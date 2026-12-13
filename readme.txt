@@ -4,7 +4,7 @@ Tags:              sdk, opt-in, freemius, gutenberg, block
 Requires at least: 6.0
 Tested up to:      6.9
 Requires PHP:      7.4
-Stable tag:        2.3.1
+Stable tag:        2.3.2
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -138,6 +138,9 @@ Yes. The SDK works with any WordPress plugin. The React-based opt-in form and mo
 An anonymous site identifier (MD5 hash) used to track activation/deactivation events. It contains no personally identifiable information. Since 2.3.0 the SDK no longer reads or deletes the generic `unique_id` option.
 
 == Changelog ==
+
+= 2.3.2 =
+* Fix: The SDK version sent to the API (`sdk_version` / `sdk_ver`) is the real version. It still said 2.2.0.
 
 = 2.3.1 =
 * Fix: The opt-in page is registered without a parent menu. It was registered under a parent named `welcome`, so a plugin with a `welcome` menu showed it there and its scripts stopped loading.
