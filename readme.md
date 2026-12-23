@@ -197,6 +197,12 @@ The build output is placed in the `build/` directory and the distributable zip i
 
 ## Changelog
 
+### 2.3.3
+
+- **Security:** The opt-in response sends the browser only the admin URL and the page to open next. It no longer includes the stored accounts, which hold the secret keys of every plugin using the SDK.
+- **Fix:** The "Opt In" / "Opt Out" link uses no text domain of its own, so Plugin Check no longer reports a text-domain mismatch in the plugin that bundles the SDK.
+- **Fix:** The missing-setting error message is escaped.
+
 ### 2.3.2
 
 - **Fix:** The SDK version sent to the API (`sdk_version` / `sdk_ver`) is the real version. It still said 2.2.0.

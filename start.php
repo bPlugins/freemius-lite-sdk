@@ -18,7 +18,7 @@ if ( ! class_exists( 'BPluginsFSLite' ) ) {
 	class BPluginsFSLite {
 
 		/** SDK release. Also names the script handles, so different copies never share one. */
-		const VERSION = '2.3.2';
+		const VERSION = '2.3.3';
 
 		protected object  $config;
 		public    string  $prefix = '';
@@ -28,7 +28,7 @@ if ( ! class_exists( 'BPluginsFSLite' ) ) {
 		public function __construct( array $config = [] ) {
 			foreach ( [ '__FILE__', 'slug', 'id' ] as $key ) {
 				if ( empty( $config[ $key ] ) ) {
-					throw new \InvalidArgumentException( "Freemius Lite: '$key' is required in config." );
+					throw new \InvalidArgumentException( 'Freemius Lite: \'' . esc_html( $key ) . '\' is required in config.' );
 				}
 			}
 			$this->plugin_file = $config['__FILE__'];

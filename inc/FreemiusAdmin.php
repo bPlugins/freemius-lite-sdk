@@ -20,7 +20,7 @@ if (!class_exists('Freemius_Lite')) {
 	class Freemius_Lite
 	{
 
-		const SDK_VERSION = '2.3.2';
+		const SDK_VERSION = '2.3.3';
 		const API_ENDPOINT = 'https://api.bplugins.com/wp-json/freemius/v1/middleware/';
 
 		private string $endpoint;
@@ -151,7 +151,7 @@ if (!class_exists('FreemiusLiteAdmin')) {
 	class FreemiusLiteAdmin
 	{
 
-		const FS_VERSION = '2.3.2';
+		const FS_VERSION = '2.3.3';
 		const ACCOUNTS_KEY = 'fs_lite_accounts';
 		const NONCE = 'fs_lite_nonce';
 
@@ -298,9 +298,12 @@ if (!class_exists('FreemiusLiteAdmin')) {
 				}
 
 				update_option(self::ACCOUNTS_KEY, $a, false);
-				$safe = clone $this->config;
-				unset($safe->secret_key);
-				wp_send_json_success(wp_parse_args(['config' => $safe, 'admin_url' => admin_url()], $a));
+				// Only what the opt-in screen needs to move on. The stored accounts hold the sites' and
+				// users' secret keys (of every plugin using this SDK), so they never go to the browser.
+				wp_send_json_success([
+					'config' => ['menu' => ['first-path' => (string) (((array) ($this->config->menu ?? []))['first-path'] ?? '')]],
+					'admin_url' => admin_url(),
+				]);
 			} catch (\Throwable $e) {
 				wp_send_json_error(esc_html($e->getMessage()));
 			}
@@ -343,7 +346,9 @@ if (!class_exists('FreemiusLiteAdmin')) {
 			$cls = 'optInBtn' . ($has_install && null !== $tracking ? ' ' . $this->config->slug : '');
 
 			$url = admin_url('admin.php?page=' . dirname($this->base_name) . '-opt-in');
-			$label = $this->marketing ? esc_html__('Opt Out', 'freemius-lite') : esc_html__('Opt In', 'freemius-lite');
+			// Plain strings, like the rest of the opt-in UI: this file ships inside many plugins, and a
+			// text domain of its own would not match the plugin that bundles it.
+			$label = $this->marketing ? esc_html('Opt Out') : esc_html('Opt In');
 			$status = $this->marketing ? 'agree' : 'not-allowed';
 			array_unshift($links, sprintf(
 				'<a href="%s" class="%s" id="%sOptInBtn" data-status="%s">%s</a>',
