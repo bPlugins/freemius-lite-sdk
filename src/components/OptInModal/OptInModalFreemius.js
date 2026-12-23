@@ -13,7 +13,8 @@ const OptInModalFreemius = ({ prefix, pluginId, nonce, slug }) => {
   const communicationRef = useRef();
   const diagnosticRef = useRef();
   const permissionsRef = useRef();
-  const { is_events_tracking_allowed, is_extensions_tracking_allowed, is_site_tracking_allowed, is_user_tracking_allowed } = data?.data || {};
+  // No "Extensions" permission here: the SDK never sends the list of installed plugins and themes.
+  const { is_events_tracking_allowed, is_site_tracking_allowed, is_user_tracking_allowed } = data?.data || {};
 
   useEffect(() => {
     if (!showModal && error) {
@@ -55,13 +56,6 @@ const OptInModalFreemius = ({ prefix, pluginId, nonce, slug }) => {
     });
   }, []);
 
-  // Enable/Disable Extension Tracking
-  const handleExtension = (e) => {
-    e.preventDefault();
-    saveData({ thread: "permission_update", is_enabled: !is_extensions_tracking_allowed, permissions: "extensions" });
-    setCurrentlySaving(e.target?.classList?.contains("fs-switch") ? "extensions-toggle" : "extensions");
-  };
-
   // Enabled Communication Tracking
   const handleCommunication = (e) => {
     e.preventDefault();
@@ -96,7 +90,7 @@ const OptInModalFreemius = ({ prefix, pluginId, nonce, slug }) => {
 
   useEffect(() => {
     if (!isLoading && modalBtnRef.current) {
-      if (!is_site_tracking_allowed || !is_user_tracking_allowed || !is_events_tracking_allowed || !is_extensions_tracking_allowed) {
+      if (!is_site_tracking_allowed || !is_user_tracking_allowed || !is_events_tracking_allowed) {
         modalBtnRef.current.innerText = "Opt In";
       } else {
         modalBtnRef.current.innerText = "Opt Out";
@@ -212,54 +206,7 @@ const OptInModalFreemius = ({ prefix, pluginId, nonce, slug }) => {
                     <div className="fs-permission-description">
                       <span>View Basic Plugin Info</span>
 
-                      <p>Current plugin & SDK versions, and if active or uninstalled</p>
-                    </div>
-                  </li>
-                </ul>
-              </div>
-              <hr />
-              <div className="fs-permissions-section fs-extensions-permissions">
-                <div>
-                  <div className="fs-permissions-section--header">
-                    <a
-                      onClick={handleExtension}
-                      disabled={isLoading && ["extensions", "extensions-toggle"].includes(currentlySaving)}
-                      className="fs-group-opt-out-button"
-                      data-type="optional"
-                      data-group-id="extensions"
-                      data-is-enabled="true"
-                      href="#"
-                    >
-                      {is_extensions_tracking_allowed ? "Opt Out" : "Opt In"}
-                    </a>
-                    {isLoading && currentlySaving === "extensions" && <SimpleLoader className="fs-opt-in-loader" style={{ float: "right" }} />}
-                    <span className="fs-permissions-section--header-title">Extensions</span>
-                  </div>
-                  <p className="fs-permissions-section--desc"></p>
-                </div>
-                <ul>
-                  <li id="fs_permission_extensions" data-permission-id="extensions" className={`fs-permission fs-extensions ${is_extensions_tracking_allowed ? "" : "fs-disabled"}`}>
-                    <i className="dashicons dashicons-block-default"></i>
-                    <div
-                      onClick={handleExtension}
-                      disabled={isLoading && ["extensions", "extensions-toggle"].includes(currentlySaving)}
-                      className={`fs-switch fs-small fs-round fs-${is_extensions_tracking_allowed ? "on" : "off"}`}
-                    >
-                      <div className="fs-toggle"></div>
-                    </div>
-                    {isLoading && currentlySaving === "extensions-toggle" && <SimpleLoader className="fs-opt-in-loader" style={{ float: "right", marginTop: "8px" }} />}
-
-                    <div className="fs-permission-description">
-                      <span className="fs-tooltip-trigger">
-                        View Plugins & Themes List
-                        <i className="dashicons dashicons-editor-help">
-                          <span className="fs-tooltip" style={{ width: "200px" }}>
-                            To ensure compatibility and avoid conflicts with your installed plugins and themes.
-                          </span>
-                        </i>
-                      </span>
-
-                      <p>Names, slugs, versions, and if active or not</p>
+                      <p>Current plugin & SDK versions, and if active or not</p>
                     </div>
                   </li>
                 </ul>
@@ -304,7 +251,7 @@ const OptInModalFreemius = ({ prefix, pluginId, nonce, slug }) => {
                 <p>{typeof error === "string" ? error : "Something went wrong!"}</p>
               </div>
               <p>
-                Sharing diagnostic data helps to provide additional functionality{"that's"} relevant to your website, avoid WordPress or PHP version incompatibilities that can break the website, and
+                Sharing diagnostic data helps to provide additional functionality that&apos;s relevant to your website, avoid WordPress or PHP version incompatibilities that can break the website, and
                 recognize which languages & regions the plugin should be translated and tailored to.
               </p>
               <p>

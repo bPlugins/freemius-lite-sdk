@@ -179,3 +179,12 @@
   line-height: 80px;
   color: #50575e;
 }
+
+// Where the data goes after opt-in, above the Freemius links.
+#fs_connect .fs-terms .fs-data-route {
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+#fs_connect .fs-terms .fs-data-route a {
+  text-decoration: underline;
+}

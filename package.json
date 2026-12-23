@@ -1,6 +1,6 @@
 {
 	"name": "freemius-lite",
-	"version": "2.3.3",
+	"version": "2.3.4",
 	"description": "Lightweight, Freemius-compatible opt-in SDK for bPlugins WordPress plugins.",
 	"author": "The WordPress Contributors",
 	"license": "GPL-2.0-or-later",

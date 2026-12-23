@@ -20,7 +20,7 @@ if (!class_exists('Freemius_Lite')) {
 	class Freemius_Lite
 	{
 
-		const SDK_VERSION = '2.3.3';
+		const SDK_VERSION = '2.3.4';
 		const API_ENDPOINT = 'https://api.bplugins.com/wp-json/freemius/v1/middleware/';
 
 		private string $endpoint;
@@ -41,15 +41,20 @@ if (!class_exists('Freemius_Lite')) {
 			}
 		}
 
-		/** Authenticated request. */
-		public function fs_api(string $path = '', string $method = 'GET', $body = []): object
+		/**
+		 * Authenticated request.
+		 *
+		 * @param int $timeout Seconds. Lifecycle events pass a short one: plugin activation and
+		 *                     deactivation wait for them.
+		 */
+		public function fs_api(string $path = '', string $method = 'GET', $body = [], int $timeout = 30): object
 		{
 			$this->headers['path'] = $path;
 			$r = wp_remote_request($this->endpoint, [
 				'method' => $method,
 				'headers' => $this->headers,
 				'body' => $body,
-				'timeout' => 30,
+				'timeout' => $timeout,
 				'sslverify' => true,
 			]);
 			if (is_wp_error($r)) {
@@ -91,54 +96,79 @@ if (!class_exists('Freemius_Lite')) {
 				'is_active' => true,
 				'is_uninstalled' => false,
 				'uid' => $uid,
-			]));
+			]), 5);
 		}
 
 		public function plugin_deactivated(string $path, string $uid): object
 		{
-			return $this->fs_api($path, 'PUT', wp_json_encode(['is_active' => false, 'uid' => $uid]));
+			return $this->fs_api($path, 'PUT', wp_json_encode(['is_active' => false, 'uid' => $uid]), 5);
 		}
 
-		/** Update tracking permissions for a plugin. */
+		/**
+		 * Changes a tracking permission ("user": name and email; "site": diagnostic info and the
+		 * activation/deactivation reports).
+		 *
+		 * Opting out is saved on the site first, so it takes effect even when the bPlugins server cannot
+		 * be reached; the server is told afterwards. Opting in needs the server's answer.
+		 *
+		 * @return array{success: bool, message?: string}|false False when the site has no install keys.
+		 */
 		public function permission_update(array $fs_accounts, object $config, ?array $params = null)
 		{
-			$site_raw = $fs_accounts['sites'][$config->slug] ?? null;
+			$slug = $config->slug;
+			$site_raw = $fs_accounts['sites'][$slug] ?? null;
 			$site = $site_raw ? (object) $site_raw : null;
 
 			if (!$site || !$params || empty($site->public_key) || empty($site->secret_key) || empty($site->install_id)) {
-				$fs_accounts['plugin_data'][$config->slug]['is_anonymous'] = ['is' => true, 'timestamp' => time()];
+				$fs_accounts['plugin_data'][$slug]['is_anonymous'] = ['is' => true, 'timestamp' => time()];
 				update_option('fs_lite_accounts', $fs_accounts, false);
 				return false;
 			}
 
+			$keys = ['user' => ['is_user_tracking_allowed'], 'site' => ['is_site_tracking_allowed', 'is_events_tracking_allowed']];
+			$permission = (string) ($params['permissions'] ?? '');
+			if (!isset($keys[$permission])) {
+				return ['success' => false, 'message' => 'Unknown permission.'];
+			}
+			$enable = !empty($params['is_enabled']);
+			$data = (array) ($fs_accounts['plugin_data'][$slug] ?? []);
+
+			if (!$enable) {
+				foreach ($keys[$permission] as $key) {
+					$data[$key] = false;
+				}
+				$fs_accounts['plugin_data'][$slug] = $data;
+				update_option('fs_lite_accounts', $fs_accounts, false);
+			}
+
 			$headers = [
-				'path' => sprintf('/permissions.json?sdk_version=%s&url=%s', self::SDK_VERSION, site_url()),
+				'path' => '/permissions.json?' . http_build_query(['sdk_version' => self::SDK_VERSION, 'url' => site_url()]),
 				'scope' => 'install',
 				'id' => (int) $site->install_id,
 				'public' => $site->public_key,
 				'secret' => $site->secret_key,
 				'Content-Type' => 'application/json',
 			];
+			$result = $this->api('PUT', wp_json_encode(['permissions' => $permission, 'is_enabled' => $enable]), $headers);
+			$p = $result->data->permissions ?? null;
 
-			$result = $this->api('PUT', wp_json_encode($params), $headers);
-
-			if (isset($result->data->error) || (isset($result->data->code) && in_array($result->data->code, ['rest_invalid_json', 'unauthorized_access'], true))) {
-				return ['success' => false, 'message' => $result->data->message ?? 'Unknown error'];
+			if (!$enable) {
+				// Already saved. A failed request is not an error for the admin: nothing more is sent
+				// while the permission is off.
+				return ['success' => true];
 			}
 
-			if (isset($result->data->permissions)) {
-				$p = $result->data->permissions;
-				$fs_accounts['plugin_data'][$config->slug] = [
-					'is_user_tracking_allowed' => $p->user,
-					'is_site_tracking_allowed' => $p->site,
-					'is_events_tracking_allowed' => $p->site,
-					'is_extensions_tracking_allowed' => $p->extensions,
-				];
-				update_option('fs_lite_accounts', $fs_accounts, false);
-				return ['success' => true, 'data' => $fs_accounts];
+			if (!is_object($p)) {
+				$message = $result->data->message ?? ($result->error ?? 'The bPlugins server could not be reached. Please try again.');
+				return ['success' => false, 'message' => (string) $message];
 			}
 
-			return false;
+			$data['is_user_tracking_allowed'] = (bool) ($p->user ?? false);
+			$data['is_site_tracking_allowed'] = (bool) ($p->site ?? false);
+			$data['is_events_tracking_allowed'] = (bool) ($p->site ?? false);
+			$fs_accounts['plugin_data'][$slug] = $data;
+			update_option('fs_lite_accounts', $fs_accounts, false);
+			return ['success' => true];
 		}
 	}
 }
@@ -151,7 +181,7 @@ if (!class_exists('FreemiusLiteAdmin')) {
 	class FreemiusLiteAdmin
 	{
 
-		const FS_VERSION = '2.3.3';
+		const FS_VERSION = '2.3.4';
 		const ACCOUNTS_KEY = 'fs_lite_accounts';
 		const NONCE = 'fs_lite_nonce';
 
@@ -162,7 +192,6 @@ if (!class_exists('FreemiusLiteAdmin')) {
 		protected string $plugin_name = '';
 		protected string $version = '';
 		protected string $path = '';
-		protected bool $status = false;
 		protected bool $marketing = false;
 
 		private ?array $cached_accounts = null;
@@ -183,6 +212,15 @@ if (!class_exists('FreemiusLiteAdmin')) {
 			$this->register_hooks();
 		}
 
+		/**
+		 * The opt-in screen's page name. It comes from the plugin's folder, which is what WordPress
+		 * routes admin.php?page= by; the Freemius slug can differ (a Pro folder, a renamed folder).
+		 */
+		private function page_slug(): string
+		{
+			return dirname($this->base_name) . '-opt-in';
+		}
+
 		public function init(): void
 		{
 			$data = get_plugin_data($this->plugin_file);
@@ -195,9 +233,6 @@ if (!class_exists('FreemiusLiteAdmin')) {
 
 		private function register_hooks(): void
 		{
-			$this->status = (bool) get_option("{$this->prefix}-opt_in", false);
-			$this->marketing = (bool) get_option("{$this->prefix}-marketing-allowed", false);
-
 			// UI hooks — needed for the opt-in form itself (no remote calls).
 			add_filter("plugin_action_links_{$this->base_name}", [$this, 'opt_in_link']);
 			add_action('admin_init', [$this, 'maybe_redirect']);
@@ -206,6 +241,8 @@ if (!class_exists('FreemiusLiteAdmin')) {
 			add_action('admin_notices', [$this, 'notice']);
 
 			add_action('admin_menu', [$this, 'menu']);
+			// Deleting plugins happens on the Plugins screen, so the uninstall callback is in place by then.
+			add_action('load-plugins.php', [$this, 'register_uninstall']);
 
 			// AJAX handlers — process opt-in form submissions (user-initiated only).
 			add_action('wp_ajax_bsdk_fetch_info_' . $this->config->id, [$this, 'ajax_fetch_info']);
@@ -282,6 +319,7 @@ if (!class_exists('FreemiusLiteAdmin')) {
 					if (!empty($info['user_id'])) {
 						$api = new Freemius_Lite('user', (int) $info['user_id'], $info['user_public_key'] ?? '', $info['user_secret_key'] ?? '');
 						$site = (object) $this->post_array('site');
+						$site->user_id = (int) $info['user_id']; // Lets fs_lite_uninstall() tell whether another plugin still uses this user.
 						$a = $this->accounts((int) $info['user_id'], (array) $api->fs_api(''), $site);
 						unset($a['admin_notices'][$this->config->slug]['activation_pending']);
 					} elseif ($notice && isset($info['pending_activation'])) {
@@ -327,9 +365,10 @@ if (!class_exists('FreemiusLiteAdmin')) {
 				}
 			}
 
-			$safe = clone $this->config;
-			unset($safe->secret_key);
-			wp_send_json_success(wp_parse_args($this->extended_config(), (array) $safe));
+			// Only the settings the scripts read: the config also holds the secret key and the
+			// plugin file's server path.
+			$public = array_intersect_key((array) $this->config, array_flip(['id', 'slug', 'public_key', 'menu', 'icon']));
+			wp_send_json_success(wp_parse_args($this->extended_config(), $public));
 		}
 
 		/* ----- UI rendering ----- */
@@ -345,7 +384,7 @@ if (!class_exists('FreemiusLiteAdmin')) {
 			$has_install = $this->has_install_data();
 			$cls = 'optInBtn' . ($has_install && null !== $tracking ? ' ' . $this->config->slug : '');
 
-			$url = admin_url('admin.php?page=' . dirname($this->base_name) . '-opt-in');
+			$url = admin_url('admin.php?page=' . $this->page_slug());
 			// Plain strings, like the rest of the opt-in UI: this file ships inside many plugins, and a
 			// text domain of its own would not match the plugin that bundles it.
 			$label = $this->marketing ? esc_html('Opt Out') : esc_html('Opt In');
@@ -363,8 +402,8 @@ if (!class_exists('FreemiusLiteAdmin')) {
 
 		public function menu(): void
 		{
-			// No parent: a hidden page (hook admin_page_{slug}-opt-in) that no other plugin's menu can take over
-			$hook = add_submenu_page('', $this->plugin_name, $this->plugin_name, 'manage_options', dirname($this->base_name) . '-opt-in', [$this, 'form']);
+			// No parent: a hidden page (hook admin_page_{folder}-opt-in) that no other plugin's menu can take over
+			$hook = add_submenu_page('', $this->plugin_name, $this->plugin_name, 'manage_options', $this->page_slug(), [$this, 'form']);
 
 			if ($hook) {
 				// A hidden page has no menu entry to take its title from: without one, admin-header.php passes null to strip_tags()
@@ -425,7 +464,7 @@ if (!class_exists('FreemiusLiteAdmin')) {
 				return;
 			}
 			update_option("{$this->prefix}-redirect", true, true);
-			if (wp_safe_redirect(admin_url('admin.php?page=' . dirname($this->base_name) . '-opt-in'))) {
+			if (wp_safe_redirect(admin_url('admin.php?page=' . $this->page_slug()))) {
 				exit;
 			}
 		}
@@ -451,7 +490,7 @@ if (!class_exists('FreemiusLiteAdmin')) {
 				wp_add_inline_script($handle, $this->handler_call('fsLiteNoticeHandler'));
 			}
 
-			$page = 'admin_page_' . dirname($this->base_name) . '-opt-in';
+			$page = 'admin_page_' . $this->page_slug();
 			if ($page !== $hook && !('plugins.php' === $hook && $this->has_install_data())) {
 				return;
 			}
@@ -476,8 +515,28 @@ if (!class_exists('FreemiusLiteAdmin')) {
 
 		/* ----- lifecycle hooks (only fire after explicit opt-in) ----- */
 
+		/**
+		 * Makes WordPress fire `uninstall_{plugin}` when the plugin is deleted, so the SDK can remove its
+		 * data then (BPluginsFSLite::on_uninstall()). Not for a plugin with an uninstall.php: WordPress runs
+		 * that file instead, and the plugin calls fs_lite_uninstall() there. A callback the plugin or the
+		 * full Freemius SDK registered is kept. The stored callback is a core function, so deleting the
+		 * plugin works whichever copy of this SDK is loaded then.
+		 */
+		public function register_uninstall(): void
+		{
+			if (file_exists(dirname($this->plugin_file) . '/uninstall.php')) {
+				return;
+			}
+			$callbacks = (array) get_option('uninstall_plugins', []);
+			if (empty($callbacks[$this->base_name])) {
+				register_uninstall_hook($this->plugin_file, '__return_true');
+			}
+		}
+
 		public function on_activate(): void
 		{
+			$this->register_uninstall();
+
 			// Ask for the opt-in once, on the next admin page (see maybe_redirect()). Not a remote call.
 			if (!get_option("{$this->prefix}-redirect", false)) {
 				set_transient("{$this->prefix}-activation-redirect", 1, MINUTE_IN_SECONDS);
@@ -506,7 +565,7 @@ if (!class_exists('FreemiusLiteAdmin')) {
 			if (!$api) {
 				return;
 			}
-			$api->plugin_deactivated('?sdk_ver=' . self::FS_VERSION . '&url=' . site_url(), $this->anonymous_id());
+			$api->plugin_deactivated('?' . http_build_query(['sdk_ver' => self::FS_VERSION, 'url' => site_url()]), $this->anonymous_id());
 		}
 
 		/* ===== private helpers ===== */
@@ -518,13 +577,20 @@ if (!class_exists('FreemiusLiteAdmin')) {
 			}
 		}
 
+		/*
+		 * The two readers below only run inside the AJAX handlers, each of which calls verify_ajax()
+		 * (nonce + manage_options) first; verify_ajax() itself reads the nonce through post_field().
+		 */
+
 		private function post_field(string $k, string $d = ''): string
 		{
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked in verify_ajax().
 			return isset($_POST[$k]) ? sanitize_text_field(wp_unslash($_POST[$k])) : $d;
 		}
 
 		private function post_array(string $k): array
 		{
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked in verify_ajax().
 			return (isset($_POST[$k]) && is_array($_POST[$k])) ? map_deep(wp_unslash($_POST[$k]), 'sanitize_text_field') : [];
 		}
 
@@ -597,7 +663,8 @@ if (!class_exists('FreemiusLiteAdmin')) {
 				$a['plugin_data'][$slug] = [
 					'plugin_main_file' => (object) ['path' => $this->path],
 					'is_diagnostic_tracking_allowed' => $has,
-					'is_extensions_tracking_allowed' => $has,
+					// The SDK never sends the list of installed plugins and themes, and the opt-in sends 0.
+					'is_extensions_tracking_allowed' => false,
 					'is_user_tracking_allowed' => $has,
 					'is_site_tracking_allowed' => $has,
 					'is_events_tracking_allowed' => $has,
@@ -644,7 +711,11 @@ if (!class_exists('FreemiusLiteAdmin')) {
 				'plugin_version' => $this->version,
 				'site_name' => get_bloginfo('name'),
 				'admin_url' => admin_url(),
+				// Freemius sends the admin back here; built from the registered page name, not the slug.
+				'opt_in_url' => admin_url('admin.php?page=' . $this->page_slug()),
 				'site_url' => site_url(),
+				'language' => get_bloginfo('language'),
+				'sdk_version' => Freemius_Lite::SDK_VERSION,
 				'nonce' => wp_create_nonce($this->config->slug . '_activate_new'),
 				'is_marketing_allowed' => $this->marketing,
 				'user_first_name' => $u->user_firstname,
@@ -691,8 +762,9 @@ if (!class_exists('FreemiusLiteAdmin')) {
 			if (($pd->is_anonymous['is'] ?? false) || isset($a['admin_notices'][$this->config->slug]['activation_pending'])) {
 				return null;
 			}
+			// Extensions tracking is not asked for (see accounts()), so it does not count here.
 			return ($pd->is_user_tracking_allowed ?? false) && ($pd->is_site_tracking_allowed ?? false)
-				&& ($pd->is_events_tracking_allowed ?? false) && ($pd->is_extensions_tracking_allowed ?? false);
+				&& ($pd->is_events_tracking_allowed ?? false);
 		}
 
 		/**

@@ -7,7 +7,8 @@ const OptInFromFreemius = ({ nonce, pluginId }) => {
   const [showDetails, setShowDetails] = useState(false);
   const [isSkipping, setIsSkipping] = useState(false);
   const { data } = useWPAjax("bsdk_fetch_info_" + pluginId, { nonce });
-  const return_url = `${data?.admin_url}admin.php?page=${data?.slug}-opt-in&fs_action=${data?.slug}_activate_new&_wpnonce=${data?.nonce}`;
+  // opt_in_url is the page WordPress registered (named after the plugin's folder, which can differ from the slug).
+  const return_url = `${data?.opt_in_url}&fs_action=${data?.slug}_activate_new&_wpnonce=${data?.nonce}`;
   const skip_url = `${data?.admin_url}${data?.menu?.["first-path"] ? data?.menu?.["first-path"] : 'plugins.php'}`;
 
   const handleSkip = (e) => {
@@ -54,28 +55,28 @@ const OptInFromFreemius = ({ nonce, pluginId }) => {
           </a>
           <form method="POST" action={data?.freemius_form_action}>
             <>
-              <input type="hidden" name="sdk_version" value="2.5.12" />
+              <input type="hidden" name="sdk_version" value={data?.sdk_version} />
               <input type="hidden" name="platform_version" value={data?.platform_version} />
               <input type="hidden" name="programming_language_version" value={data?.programming_language_version} />
               <input type="hidden" name="user_firstname" value={data?.user_first_name} />
               <input type="hidden" name="user_lastname" value={data?.user_last_name} />
               <input type="hidden" name="user_email" value={data?.user_email} />
-              {/* <input type="hidden" name="user_email" value={"nahid.sulatana@gmail.com"} /> */}
               <input type="hidden" name="plugin_slug" value={data?.slug} />
               <input type="hidden" name="plugin_id" value={data?.id} />
               <input type="hidden" name="plugin_public_key" value={data?.public_key} />
               <input type="hidden" name="plugin_version" value={data?.plugin_version} />
               <input type="hidden" name="return_url" value={return_url} />
-              <input type="hidden" name="account_url" value={`${data?.admin_url}admin.php?page=${data?.slug}-opt-in&fs_action=${data?.slug}_activate_new&_wpnonce=${data?.nonce}`} />
+              <input type="hidden" name="account_url" value={return_url} />
               <input type="hidden" name="is_premium" value="" />
               <input type="hidden" name="is_active" value="1" />
               <input type="hidden" name="is_uninstalled" value="" />
               <input type="hidden" name="is_localhost" value={window.location.host === "localhost" ? "1" : ""} />
               <input type="hidden" name="site_name" value={data?.site_name} />
-              <input type="hidden" name="language" value="en-US" />
+              <input type="hidden" name="language" value={data?.language} />
               <input type="hidden" name="site_uid" value={data?.uid} />
               <input type="hidden" name="site_url" value={data?.site_url} />
-              <input type="hidden" name="is_extensions_tracking_allowed" value="1" />
+              {/* The SDK never sends the list of installed plugins and themes. */}
+              <input type="hidden" name="is_extensions_tracking_allowed" value="0" />
               <input type="hidden" name="is_diagnostic_tracking_allowed" value="1" />
             </>
 
@@ -137,26 +138,7 @@ const OptInFromFreemius = ({ nonce, pluginId }) => {
                 <i className="dashicons dashicons-admin-plugins"></i>
                 <div className="fs-permission-description">
                   <span>View Basic Plugin Info</span>
-                  <p>Current plugin &amp; SDK versions, and if active or uninstalled</p>
-                </div>
-              </li>
-              <li id="fs_permission_extensions" data-permission-id="extensions" className="fs-permission fs-extensions">
-                <i className="dashicons dashicons-block-default"></i>
-                <div className="fs-switch fs-small fs-round fs-on">
-                  <div className="fs-toggle"></div>
-                </div>
-
-                <div className="fs-permission-description">
-                  <span className="fs-tooltip-trigger">
-                    View Plugins &amp; Themes List
-                    <i className="dashicons dashicons-editor-help">
-                      <span className="fs-tooltip" style={{ width: "200px" }}>
-                        To ensure compatibility and avoid conflicts with your installed plugins and themes.
-                      </span>
-                    </i>
-                  </span>
-
-                  <p>Names, slugs, versions, and if active or not</p>
+                  <p>Current plugin &amp; SDK versions, and if active or not</p>
                 </div>
               </li>
             </ul>
@@ -164,6 +146,12 @@ const OptInFromFreemius = ({ nonce, pluginId }) => {
         </div>
       </div>
       <div className="fs-terms">
+        <p className="fs-data-route">
+          &quot;Allow &amp; Continue&quot; sends this information to Freemius. After that, the plugin&apos;s updates to Freemius (activation, deactivation and permission changes) go through the bPlugins server, api.bplugins.com.{" "}
+          <a href="https://bplugins.com/privacy-policy/" target="_blank" rel="noreferrer" tabindex="1">
+            bPlugins Privacy Policy
+          </a>
+        </p>
         <a className="fs-tooltip-trigger" href={`https://freemius.com/product/opt-in/${data?.id}/${data?.slug}/`} target="_blank" rel="noreferrer" tabindex="1">
           Powered by Freemius
         </a>
@@ -172,7 +160,7 @@ const OptInFromFreemius = ({ nonce, pluginId }) => {
           Privacy Policy
         </a>
         &nbsp;&nbsp;-&nbsp;&nbsp;
-        <a href={`https://freemius.com/product/opt-in/${data?.id}/${data?.slug}/`} target="_blank" rel="noreferrer" tabindex="1">
+        <a href="https://freemius.com/terms/" target="_blank" rel="noreferrer" tabindex="1">
           Terms of Service
         </a>
       </div>

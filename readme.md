@@ -66,8 +66,6 @@ if ( ! function_exists( 'your_prefix_fs' ) ) {
         ) );
     }
     your_prefix_fs();
-} else {
-    your_prefix_fs()->uninstall_plugin();
 }
 ```
 
@@ -97,7 +95,7 @@ if ( $fs->can_use_premium_feature() ) {
 
 ### Step 4 — Free and Pro plugins
 
-`set_basename()` exists for API compatibility with the full Freemius SDK but does nothing: the SDK never deactivates plugins (WordPress.org guideline 11). When the Pro version is active, let the free plugin stay idle instead, for example:
+`set_basename()` and `uninstall_plugin()` exist for API compatibility with the full Freemius SDK but do nothing: the SDK never deactivates plugins (WordPress.org guideline 11). When the Pro version is active, let the free plugin stay idle instead, for example:
 
 ```php
 if ( function_exists( 'your_prefix_fs' ) ) {
@@ -105,6 +103,17 @@ if ( function_exists( 'your_prefix_fs' ) ) {
 } else {
     // Load the free plugin.
 }
+```
+
+### Step 5 — Uninstall
+
+Deleting the plugin removes what the SDK stored for it: its entries in `fs_lite_accounts`, its `{slug}-redirect` option and `{slug}-activation-redirect` transient (and `fs_lite_accounts` and `fs_lite_unique_id` once no plugin's data is left). Nothing is sent anywhere.
+
+Without an `uninstall.php` this needs nothing from you. With one, WordPress runs only that file, so call the SDK there, before any early `return`:
+
+```php
+require_once __DIR__ . '/vendor/freemius-lite/inc/Uninstall.php';
+fs_lite_uninstall( 'your-freemius-slug' );
 ```
 
 ---
@@ -196,6 +205,20 @@ The build output is placed in the `build/` directory and the distributable zip i
 ---
 
 ## Changelog
+
+### 2.3.4
+
+- **Fix:** After "Allow & Continue", Freemius sends the admin back to the opt-in page WordPress registered, which is named after the plugin's folder. It used the Freemius slug, so when the two differed (a Pro folder, a renamed folder) the admin got "The requested page does not exist".
+- **Privacy:** The opt-in screen says that, after opting in, the plugin's updates go to Freemius through the bPlugins server (api.bplugins.com), and links to the bPlugins privacy policy. "Terms of Service" links to the Freemius terms.
+- **Privacy:** The opt-in screen gets only the settings it uses (id, slug, public key, menu, icon). It no longer receives the plugin file's server path.
+- **Fix:** The opt-in sends the real SDK version and the site's language. It sent 2.5.12 and en-US.
+- **Fix:** The screens no longer say uninstalls are reported; the SDK reports activation and deactivation only.
+- **Fix:** `uninstall_plugin()` does nothing. It deactivated the plugin that first defined `{prefix}_fs()`; the readme example no longer calls it.
+- **Fix:** Activation and deactivation events wait at most 5 seconds for the bPlugins server (were 30).
+- **Cleanup:** Two options that are never written (`{prefix}-opt_in`, `{prefix}-marketing-allowed`) are no longer read.
+- **Fix:** The opt-in screen no longer lists "View Plugins & Themes List", and the opt-in tells Freemius that permission is off (`is_extensions_tracking_allowed=0`): the SDK never sends that list. The Opt Out modal drops its Extensions toggle.
+- **Fix:** Opting out in the permissions window takes effect on the site at once, even when the bPlugins server cannot be reached; the server is told afterwards. It used to wait for the server's answer and, without one, left tracking on without an error. Only the `user` and `site` permissions are accepted, and the site address is encoded in the requests' query strings.
+- **New:** Deleting a plugin removes the SDK's data for it (see Step 5). A plugin with an `uninstall.php` calls `fs_lite_uninstall( $slug )` there.
 
 ### 2.3.3
 
