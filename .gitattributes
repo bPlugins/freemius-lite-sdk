@@ -1,0 +1,15 @@
+# GitHub's "Source code" zip and tar.gz on each release contain only the SDK:
+# build, inc, index.php and start.php. Everything else stays in the repository.
+/.editorconfig     export-ignore
+/.gitattributes    export-ignore
+/.github           export-ignore
+/.gitignore        export-ignore
+/LICENSE.md        export-ignore
+/freemius-lite.php export-ignore
+/package-lock.json export-ignore
+/package.json      export-ignore
+/pnpm-lock.yaml    export-ignore
+/readme.md         export-ignore
+/readme.txt        export-ignore
+/src               export-ignore
+/zip               export-ignore

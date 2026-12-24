@@ -35,7 +35,8 @@ node_modules/
 
 # vendor
 vendor/
-build/
+
+# build/ is committed: GitHub's "Source code" archives are the SDK itself (see .gitattributes).
 
 # macOS
 .DS_Store
