@@ -2,7 +2,7 @@
 Contributors:      bplugins
 Tags:              sdk, opt-in, freemius, gutenberg, block
 Requires at least: 6.0
-Tested up to:      6.9
+Tested up to:      7.2
 Requires PHP:      7.4
 Stable tag:        2.3.4
 License:           GPL-2.0-or-later
@@ -132,7 +132,7 @@ PHP 7.4 through 8.5.
 
 = What WordPress versions are supported? =
 
-WordPress 6.0 through 6.9.
+WordPress 6.0 through 7.2.
 
 = Can I use this with non-block plugins? =
 

@@ -157,7 +157,7 @@ PHP 7.4 through 8.5.
 
 ### What WordPress versions are supported?
 
-WordPress 6.0 through 6.9.
+WordPress 6.0 through 7.2.
 
 ### Can I use this with non-block plugins?
 
