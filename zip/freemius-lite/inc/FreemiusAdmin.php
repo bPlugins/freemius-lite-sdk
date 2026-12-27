@@ -20,7 +20,7 @@ if (!class_exists('Freemius_Lite')) {
 	class Freemius_Lite
 	{
 
-		const SDK_VERSION = '2.3.4';
+		const SDK_VERSION = '2.3.5';
 		const API_ENDPOINT = 'https://api.bplugins.com/wp-json/freemius/v1/middleware/';
 
 		private string $endpoint;
@@ -181,7 +181,7 @@ if (!class_exists('FreemiusLiteAdmin')) {
 	class FreemiusLiteAdmin
 	{
 
-		const FS_VERSION = '2.3.4';
+		const FS_VERSION = '2.3.5';
 		const ACCOUNTS_KEY = 'fs_lite_accounts';
 		const NONCE = 'fs_lite_nonce';
 
@@ -318,19 +318,13 @@ if (!class_exists('FreemiusLiteAdmin')) {
 
 					if (!empty($info['user_id'])) {
 						$api = new Freemius_Lite('user', (int) $info['user_id'], $info['user_public_key'] ?? '', $info['user_secret_key'] ?? '');
-						$site = (object) $this->post_array('site');
-						$site->user_id = (int) $info['user_id']; // Lets fs_lite_uninstall() tell whether another plugin still uses this user.
-						$a = $this->accounts((int) $info['user_id'], (array) $api->fs_api(''), $site);
+						// Only checked, known fields are stored: the user comes from the API, the site from the request.
+						$uid = (int) $info['user_id'];
+						$site = $this->clean_site($this->post_array('site'), $uid);
+						$a = $this->accounts($uid, $this->clean_user($api->fs_api(''), $uid), $site);
 						unset($a['admin_notices'][$this->config->slug]['activation_pending']);
 					} elseif ($notice && isset($info['pending_activation'])) {
-						if (isset($notice['activation_pending']['message'])) {
-							$notice['activation_pending']['message'] = str_replace(
-								['{name}', '{email}'],
-								[$this->plugin_name, wp_get_current_user()->user_email],
-								$notice['activation_pending']['message']
-							);
-						}
-						$a['admin_notices'][$this->config->slug] = $notice;
+						$a['admin_notices'][$this->config->slug] = $this->clean_notice($notice);
 					}
 					unset($a['plugin_data'][$this->config->slug]['is_anonymous']);
 				}
@@ -609,6 +603,93 @@ if (!class_exists('FreemiusLiteAdmin')) {
 			return $id($info['user_id'] ?? '') && $id($info['install_id'] ?? '')
 				&& $key($info['user_public_key'] ?? '', 'pk') && $key($info['user_secret_key'] ?? '', 'sk')
 				&& $key($info['install_public_key'] ?? '', 'pk') && $key($info['install_secret_key'] ?? '', 'sk');
+		}
+
+		/** A Freemius id as an integer, or 0 when it is not one. */
+		private function clean_id($v): int
+		{
+			return is_scalar($v) && ctype_digit((string) $v) ? (int) $v : 0;
+		}
+
+		/** A Freemius key ("pk" or "sk"), or '' when it does not look like one. */
+		private function clean_key($v, string $type): string
+		{
+			$pattern = 'pk' === $type ? '/^pk_[A-Za-z0-9]+$/D' : '/^sk_\S+$/D';
+			return is_string($v) && 1 === preg_match($pattern, $v) ? $v : '';
+		}
+
+		/**
+		 * The user fields the SDK keeps, each checked. Anything else in the API's answer is dropped, and
+		 * so are the details of a different user or of a failed request.
+		 *
+		 * @param mixed $response The API's answer: the user itself, or the user under `data`.
+		 */
+		private function clean_user($response, int $uid): array
+		{
+			$user = (array) $response;
+			if (isset($user['data']) && (is_object($user['data']) || is_array($user['data']))) {
+				$user = (array) $user['data'];
+			}
+			$clean = ['id' => $uid];
+			if ($this->clean_id($user['id'] ?? '') !== $uid) {
+				return $clean;
+			}
+			$email = is_string($user['email'] ?? null) ? sanitize_email($user['email']) : '';
+			if (is_email($email)) {
+				$clean['email'] = $email;
+			}
+			foreach (['first', 'last'] as $k) {
+				if (is_string($user[$k] ?? null)) {
+					$clean[$k] = sanitize_text_field($user[$k]);
+				}
+			}
+			foreach (['public_key' => 'pk', 'secret_key' => 'sk'] as $k => $type) {
+				$key = $this->clean_key($user[$k] ?? '', $type);
+				if ('' !== $key) {
+					$clean[$k] = $key;
+				}
+			}
+			return $clean;
+		}
+
+		/**
+		 * The install fields the SDK reads, each checked. Null when the id or a key is missing or
+		 * malformed: such an install could not be used anyway.
+		 */
+		private function clean_site(array $site, int $uid): ?object
+		{
+			$id = $this->clean_id($site['install_id'] ?? ($site['id'] ?? ''));
+			$public = $this->clean_key($site['public_key'] ?? '', 'pk');
+			$secret = $this->clean_key($site['secret_key'] ?? '', 'sk');
+			if (!$id || '' === $public || '' === $secret) {
+				return null;
+			}
+			return (object) [
+				'install_id' => $id,
+				'id' => $id,
+				'public_key' => $public,
+				'secret_key' => $secret,
+				'user_id' => $uid, // Lets fs_lite_uninstall() tell whether another plugin still uses this user.
+			];
+		}
+
+		/** The "check your email" notice: its known text fields and flags only. */
+		private function clean_notice(array $notice): array
+		{
+			$pending = is_array($notice['activation_pending'] ?? null) ? $notice['activation_pending'] : [];
+			$text = static function (string $k) use ($pending): string {
+				return is_string($pending[$k] ?? null) ? sanitize_text_field($pending[$k]) : '';
+			};
+			return [
+				'activation_pending' => [
+					'message' => str_replace(['{name}', '{email}'], [$this->plugin_name, wp_get_current_user()->user_email], $text('message')),
+					'title' => $text('title'),
+					'type' => sanitize_key($text('type')),
+					'id' => 'activation_pending',
+					'dismissible' => true,
+					'sticky' => true,
+				],
+			];
 		}
 
 		/* ----- anonymous id ----- */

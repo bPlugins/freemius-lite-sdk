@@ -4,7 +4,7 @@ Tags:              sdk, opt-in, freemius, gutenberg, block
 Requires at least: 6.0
 Tested up to:      7.2
 Requires PHP:      7.4
-Stable tag:        2.3.4
+Stable tag:        2.3.5
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -143,6 +143,10 @@ Yes. The SDK works with any WordPress plugin. The React-based opt-in form and mo
 An anonymous site identifier (MD5 hash) used to track activation/deactivation events. It contains no personally identifiable information. Since 2.3.0 the SDK no longer reads or deletes the generic `unique_id` option.
 
 == Changelog ==
+
+= 2.3.5 =
+* Security: The opt-in stores only the fields the SDK uses, each checked first: the ids, keys, email address and name of the Freemius user, and the id and keys of the site. Anything else in the API's answer or in the request is dropped.
+* Security: The "check your email" notice is stored with its known fields only.
 
 = 2.3.4 =
 * Fix: After "Allow & Continue", Freemius sends the admin back to the opt-in page WordPress registered, which is named after the plugin's folder. It used the Freemius slug, so when the two differed (a Pro folder, a renamed folder) the admin got "The requested page does not exist".

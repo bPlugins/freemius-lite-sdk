@@ -206,6 +206,11 @@ The build output is placed in the `build/` directory and the distributable zip i
 
 ## Changelog
 
+### 2.3.5
+
+- **Security:** The opt-in stores only the fields the SDK uses, each checked first: the ids, keys, email address and name of the Freemius user, and the id and keys of the site. Anything else in the API's answer or in the request is dropped.
+- **Security:** The "check your email" notice is stored with its known fields only.
+
 ### 2.3.4
 
 - **Fix:** After "Allow & Continue", Freemius sends the admin back to the opt-in page WordPress registered, which is named after the plugin's folder. It used the Freemius slug, so when the two differed (a Pro folder, a renamed folder) the admin got "The requested page does not exist".
