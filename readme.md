@@ -210,6 +210,7 @@ The build output is placed in the `build/` directory and the distributable zip i
 
 - **Security:** The opt-in stores only the fields the SDK uses, each checked first: the ids, keys, email address and name of the Freemius user, and the id and keys of the site. Anything else in the API's answer or in the request is dropped.
 - **Security:** The "check your email" notice is stored with its known fields only.
+- **Fix:** The "check your email" notice can be closed as soon as it shows, and closing it is remembered. The close button used to work only after two seconds, and its request carried the notice text.
 
 ### 2.3.4
 
